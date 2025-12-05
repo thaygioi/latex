@@ -9,9 +9,14 @@ const serializer = new XMLSerializer();
 
 export const processDocxFile = async (
   file: File, 
+  apiKey: string,
   onProgress: (status: string, progress?: number) => void
 ): Promise<Blob> => {
   
+  if (!apiKey) {
+      throw new Error("Thiếu API Key.");
+  }
+
   onProgress('READING_FILE', 0);
   const arrayBuffer = await file.arrayBuffer();
 
@@ -135,10 +140,15 @@ export const processDocxFile = async (
             // Add a small delay between batches to avoid rate limiting/congestion
             if (i > 0) await new Promise(r => setTimeout(r, 500));
             
-            batchResult = await convertLatexBatch(batch);
+            batchResult = await convertLatexBatch(apiKey, batch);
             break; // Success
         } catch (err) {
             attempts++;
+            // Check if it's an API Key error, throw immediately
+            if (String(err).includes("API Key") || String(err).includes("403")) {
+                throw err;
+            }
+
             console.warn(`Batch detection failed, retrying (${attempts}/2)...`);
             // Wait 1s before retry
             await new Promise(r => setTimeout(r, 1000));

@@ -1,11 +1,15 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
 const modelName = "gemini-2.5-flash";
 
-export const convertLatexBatch = async (latexStrings: string[]): Promise<string[]> => {
+export const convertLatexBatch = async (apiKey: string, latexStrings: string[]): Promise<string[]> => {
   if (latexStrings.length === 0) return [];
+  if (!apiKey) {
+      console.error("API Key is missing");
+      throw new Error("Vui lòng nhập Gemini API Key để tiếp tục.");
+  }
+
+  const ai = new GoogleGenAI({ apiKey: apiKey });
 
   try {
     const response = await ai.models.generateContent({
@@ -74,6 +78,10 @@ export const convertLatexBatch = async (latexStrings: string[]): Promise<string[
 
   } catch (error) {
     console.error("Gemini conversion error:", error);
+    // Re-throw if it's an API key error so the UI can catch it
+    if (String(error).includes("API_KEY") || String(error).includes("403")) {
+        throw new Error("API Key không hợp lệ hoặc đã hết hạn.");
+    }
     return latexStrings;
   }
 };

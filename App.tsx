@@ -1,11 +1,11 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FileUpload } from './components/FileUpload';
 import { ProcessingStatusCard } from './components/ProcessingStatusCard';
 import { ProcessingState, ProcessingStatus } from './types';
 import { processDocxFile } from './services/docxProcessor';
 import saveAs from 'file-saver';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, KeyRound } from 'lucide-react';
 
 const INITIAL_STATE: ProcessingState = {
   status: ProcessingStatus.IDLE,
@@ -21,8 +21,28 @@ const INITIAL_STATE: ProcessingState = {
 export default function App() {
   const [state, setState] = useState<ProcessingState>(INITIAL_STATE);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+  const [apiKey, setApiKey] = useState<string>('');
+
+  // Load API Key from local storage on mount
+  useEffect(() => {
+    const savedKey = localStorage.getItem('gemini_api_key');
+    if (savedKey) {
+      setApiKey(savedKey);
+    }
+  }, []);
+
+  const handleApiKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newKey = e.target.value;
+    setApiKey(newKey);
+    localStorage.setItem('gemini_api_key', newKey);
+  };
 
   const handleFileSelect = async (file: File) => {
+    if (!apiKey.trim()) {
+        alert("Vui lòng nhập Gemini API Key để bắt đầu.");
+        return;
+    }
+
     setState({
       ...INITIAL_STATE,
       status: ProcessingStatus.READING,
@@ -32,7 +52,7 @@ export default function App() {
     });
 
     try {
-      const processedBlob = await processDocxFile(file, (status, progress) => {
+      const processedBlob = await processDocxFile(file, apiKey, (status, progress) => {
         let mappedStatus = ProcessingStatus.READING;
         let visualProgress = 0;
 
@@ -133,6 +153,26 @@ export default function App() {
                         <h2 className="text-lg font-bold text-gray-900">Công cụ chuyển đổi Latex sang Math</h2>
                         <p className="text-xs text-gray-500 mt-1">Giữ nguyên định dạng Word, chỉ đổi công thức.</p>
                     </div>
+
+                    {/* API Key Input */}
+                    <div className="mb-4 relative">
+                        <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-gray-400">
+                            <KeyRound size={14} />
+                        </div>
+                        <input 
+                            type="password"
+                            placeholder="Nhập Gemini API Key của bạn..."
+                            value={apiKey}
+                            onChange={handleApiKeyChange}
+                            className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none"
+                        />
+                         <div className="mt-1 flex justify-end">
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-[10px] text-indigo-500 hover:text-indigo-700 font-medium">
+                                Lấy API Key tại đây
+                            </a>
+                        </div>
+                    </div>
+
                     <FileUpload onFileSelect={handleFileSelect} disabled={false} />
                 </div>
             ) : (
