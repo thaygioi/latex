@@ -1,0 +1,5 @@
+{
+  "name": "Công cụ chuyển đổi Latex sang Math",
+  "description": "Công cụ thông minh giúp chuyển đổi công thức LaTeX trong tài liệu Word thành dạng văn bản Unicode dễ đọc mà vẫn giữ nguyên bố cục và định dạng của tài liệu gốc.",
+  "requestFramePermissions": []
+}
